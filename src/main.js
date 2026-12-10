@@ -1,4 +1,5 @@
 import { AudioManager } from './audio.js';
+import { DevMode } from './dev.js';
 import { Game } from './game.js';
 import { InputController } from './input.js';
 import { Renderer } from './renderer.js';
@@ -20,6 +21,7 @@ ui = new UI({
     ui.showStart();
   },
 });
+const devMode = new DevMode({ game, ui });
 
 new InputController({
   canvas,
@@ -42,9 +44,13 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - previousTime) / 1000));
   previousTime = now;
 
-  if (!document.hidden) game.update(dt);
+  if (!document.hidden) {
+    const iterations = devMode.enabled ? devMode.timeScale : 1;
+    for (let iteration = 0; iteration < iterations; iteration += 1) game.update(dt);
+  }
   renderer.render(game, now / 1000);
   ui.updateHUD(game);
+  devMode.update(dt);
   window.requestAnimationFrame(frame);
 }
 
@@ -57,4 +63,4 @@ ui.updateHUD(game);
 window.requestAnimationFrame(frame);
 
 // Named exports also make the game state inspectable during integration tests.
-export { game, ui };
+export { game, ui, devMode };

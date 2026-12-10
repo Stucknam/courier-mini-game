@@ -145,12 +145,12 @@
               <div class="wheel-stage" aria-hidden="true">
                 <div class="wheel-pointer"></div>
                 <div id="wheel" class="wheel">
-                  <span class="wheel-label" style="--angle: 0deg">−10%</span>
-                  <span class="wheel-label" style="--angle: 60deg">100</span>
-                  <span class="wheel-label" style="--angle: 120deg">0 ₽</span>
-                  <span class="wheel-label" style="--angle: 180deg">−10%</span>
-                  <span class="wheel-label" style="--angle: 240deg">100</span>
-                  <span class="wheel-label" style="--angle: 300deg">0 ₽</span>
+                  <span class="wheel-label" style="--angle: 0deg"><strong>−10%</strong><small>скидка</small></span>
+                  <span class="wheel-label" style="--angle: 60deg"><strong>100</strong><small>бонусов</small></span>
+                  <span class="wheel-label" style="--angle: 120deg"><strong>0 ₽</strong><small>доставка</small></span>
+                  <span class="wheel-label" style="--angle: 180deg"><strong>−10%</strong><small>скидка</small></span>
+                  <span class="wheel-label" style="--angle: 240deg"><strong>100</strong><small>бонусов</small></span>
+                  <span class="wheel-label" style="--angle: 300deg"><strong>0 ₽</strong><small>доставка</small></span>
                   <div class="wheel-hub"></div>
                 </div>
               </div>
@@ -186,6 +186,59 @@
             </div>
           </div>
         </section>
+
+        <aside id="devPanel" class="dev-panel" aria-label="Панель разработчика" hidden>
+          <div class="dev-panel__header">
+            <strong>DEV-режим</strong>
+            <button id="devCollapseButton" type="button" aria-expanded="true" aria-controls="devPanelBody">Скрыть</button>
+          </div>
+          <div id="devPanelBody" class="dev-panel__body">
+            <div class="dev-group">
+              <span class="dev-group__title">Экраны</span>
+              <div class="dev-screen-grid">
+                <button type="button" data-dev-screen="start">Старт</button>
+                <button type="button" data-dev-screen="game">Игра</button>
+                <button type="button" data-dev-screen="finish">Финиш</button>
+                <button type="button" data-dev-screen="wheel">Колесо</button>
+                <button type="button" data-dev-screen="gameover">Проигрыш</button>
+              </div>
+            </div>
+            <div class="dev-screen-grid dev-screen-grid--actions">
+              <button type="button" data-dev-action="product">+1 продукт</button>
+              <button type="button" data-dev-action="hit">−1 жизнь</button>
+            </div>
+            <label class="dev-checkbox">
+              <input id="devHitboxes" type="checkbox" checked />
+              Показывать хитбоксы
+            </label>
+            <div class="dev-group">
+              <span class="dev-group__title">Темп симуляции</span>
+              <div class="dev-speed" role="group" aria-label="Темп симуляции">
+                <button type="button" class="is-active" data-dev-speed="1" aria-pressed="true">×1</button>
+                <button type="button" data-dev-speed="2" aria-pressed="false">×2</button>
+                <button type="button" data-dev-speed="4" aria-pressed="false">×4</button>
+              </div>
+            </div>
+            <dl class="dev-stats">
+              <dt>FPS</dt><dd id="devFps">—</dd>
+              <dt>Состояние</dt><dd id="devMode">—</dd>
+              <dt>Время</dt><dd id="devElapsed">—</dd>
+              <dt>Скорость</dt><dd id="devSpeed">—</dd>
+              <dt>Дистанция</dt><dd id="devDistance">—</dd>
+              <dt>Продукты</dt><dd id="devProgress">—</dd>
+              <dt>Жизни</dt><dd id="devLives">—</dd>
+              <dt>Курьер</dt><dd id="devPlayer">—</dd>
+              <dt>Объекты О/П</dt><dd id="devObjects">—</dd>
+              <dt>Таймеры О/П</dt><dd id="devTimers">—</dd>
+              <dt>Неуязвимость</dt><dd id="devInvulnerable">—</dd>
+            </dl>
+            <div class="dev-legend" aria-label="Цвета хитбоксов">
+              <span class="dev-legend__player">Курьер</span>
+              <span class="dev-legend__obstacle">Препятствие</span>
+              <span class="dev-legend__product">Сбор</span>
+            </div>
+          </div>
+        </aside>
       </section>
     </main>
 

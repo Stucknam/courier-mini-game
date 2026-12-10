@@ -59,6 +59,7 @@ export class Renderer {
     this.drawParticles(game.particles);
     this.drawFloaters(game.floaters);
     this.drawVignette();
+    if (game.debugHitboxes) this.drawDebugHitboxes(game);
 
     if (game.flash > 0) {
       ctx.fillStyle = `rgba(255, 110, 88, ${Math.min(0.28, game.flash * 1.2)})`;
@@ -127,7 +128,7 @@ export class Renderer {
 
   drawGrassDetails(distance) {
     const ctx = this.ctx;
-    const offset = (distance * 0.82) % 116;
+    const offset = distance % 116;
     for (let row = -2; row < this.viewHeight / 116 + 2; row += 1) {
       const y = row * 116 + offset;
       const leftX = row % 2 === 0 ? 20 : 35;
@@ -612,6 +613,44 @@ export class Renderer {
       ctx.fillText(floater.text, floater.x, floater.y);
     }
     ctx.globalAlpha = 1;
+  }
+
+  drawDebugHitboxes(game) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.font = '700 10px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+
+    const drawBox = (x, y, width, height, color, fill, label) => {
+      const left = x - width / 2;
+      const top = y - height / 2;
+      ctx.fillStyle = fill;
+      ctx.fillRect(left, top, width, height);
+      ctx.strokeStyle = color;
+      ctx.strokeRect(left, top, width, height);
+      ctx.fillStyle = color;
+      ctx.fillText(label, left, top - 4);
+    };
+
+    drawBox(game.player.x, game.player.y, 38, 62, '#35d99a', 'rgba(53, 217, 154, 0.12)', 'КУРЬЕР');
+    for (const obstacle of game.obstacles) {
+      drawBox(
+        obstacle.x,
+        obstacle.y,
+        obstacle.hitWidth,
+        obstacle.hitHeight,
+        '#ff655a',
+        'rgba(255, 101, 90, 0.1)',
+        obstacle.type.toUpperCase(),
+      );
+    }
+    if (game.product) {
+      drawBox(game.product.x, game.product.y, 116, 124, '#e5ad19', 'rgba(255, 211, 90, 0.12)', 'СБОР');
+    }
+    ctx.restore();
   }
 
   drawVignette() {

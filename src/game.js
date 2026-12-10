@@ -5,6 +5,7 @@ export class Game {
   constructor(onEvent = () => {}) {
     this.onEvent = onEvent;
     this.viewHeight = 800;
+    this.debugHitboxes = false;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.reset();
   }

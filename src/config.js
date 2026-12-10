@@ -11,7 +11,7 @@ export const GAME = {
   startingLives: 3,
   baseSpeed: 180,
   maxSpeed: 330,
-  acceleration: 1.75,
+  acceleration: 3.2,
   laneChangeSpeedFactor: 1.55,
   invulnerabilityDuration: 1.05,
   initialProductDelay: 6.5,
@@ -23,11 +23,12 @@ export const GAME = {
 
 export const PRODUCT_TYPES = ['bread', 'milk', 'apple', 'cheese'];
 
+// Lateral hitboxes cover the divider while leaving the opposite lane safe.
 export const OBSTACLES = {
-  car: { width: 76, height: 112, hitWidth: 58, hitHeight: 88 },
-  puddle: { width: 96, height: 58, hitWidth: 72, hitHeight: 36 },
-  pothole: { width: 78, height: 62, hitWidth: 58, hitHeight: 44 },
-  tree: { width: 88, height: 88, hitWidth: 62, hitHeight: 62 },
+  car: { width: 76, height: 112, hitWidth: 146, hitHeight: 88 },
+  puddle: { width: 96, height: 58, hitWidth: 146, hitHeight: 36 },
+  pothole: { width: 78, height: 62, hitWidth: 146, hitHeight: 44 },
+  tree: { width: 88, height: 88, hitWidth: 146, hitHeight: 62 },
 };
 
 export const OBSTACLE_TYPES = Object.keys(OBSTACLES);
