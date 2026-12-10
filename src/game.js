@@ -1,6 +1,8 @@
 import { GAME, OBSTACLES, OBSTACLE_TYPES, PRODUCT_TYPES, ROAD } from './config.js';
 import { approach, chooseRandom, clamp, lerp, random, randomInt } from './utils.js';
 
+const PAUSABLE_MODES = new Set(['countdown', 'playing', 'finishing']);
+
 export class Game {
   constructor(onEvent = () => {}) {
     this.onEvent = onEvent;
@@ -12,6 +14,8 @@ export class Game {
 
   reset() {
     this.mode = 'start';
+    this.resumeMode = null;
+    this.countdownRemaining = 0;
     this.elapsed = 0;
     this.distance = 0;
     this.speed = GAME.baseSpeed;
@@ -19,11 +23,15 @@ export class Game {
     this.collected = 0;
     this.missed = 0;
     this.obstacles = [];
+    this.lastObstacleLane = null;
+    this.lastObstacleType = null;
     this.product = null;
+    this.decoy = null;
     this.particles = [];
     this.floaters = [];
     this.obstacleTimer = 2.2;
     this.productTimer = GAME.initialProductDelay;
+    this.decoyTimer = GAME.initialDecoyDelay;
     this.invulnerable = 0;
     this.shake = 0;
     this.flash = 0;
@@ -37,10 +45,12 @@ export class Game {
     };
   }
 
-  start() {
+  start(skipCountdown = false) {
     this.reset();
-    this.mode = 'playing';
+    this.mode = skipCountdown ? 'playing' : 'countdown';
+    this.countdownRemaining = skipCountdown ? 0 : GAME.countdownDuration;
     this.onEvent('start');
+    if (skipCountdown) this.onEvent('countdown-end');
   }
 
   setViewHeight(height) {
@@ -55,10 +65,35 @@ export class Game {
   changeLane(direction) {
     if (this.mode !== 'playing') return;
     const nextLane = clamp(this.player.targetLane + direction, 0, ROAD.laneX.length - 1);
+    if (nextLane === this.player.targetLane) return;
     this.player.targetLane = nextLane;
+    this.onEvent('lane-change', { targetLane: nextLane });
+  }
+
+  togglePause() {
+    if (this.mode === 'paused') {
+      this.mode = this.resumeMode || 'playing';
+      this.resumeMode = null;
+      this.onEvent('resume');
+      return;
+    }
+    if (!PAUSABLE_MODES.has(this.mode)) return;
+    this.resumeMode = this.mode;
+    this.mode = 'paused';
+    this.onEvent('pause');
   }
 
   update(dt) {
+    if (this.mode === 'countdown') {
+      this.countdownRemaining = Math.max(0, this.countdownRemaining - dt);
+      this.updateEffects(dt);
+      if (this.countdownRemaining === 0) {
+        this.mode = 'playing';
+        this.onEvent('countdown-end');
+      }
+      return;
+    }
+
     if (this.mode !== 'playing' && this.mode !== 'finishing') return;
 
     this.elapsed += dt;
@@ -77,11 +112,12 @@ export class Game {
     if (this.mode === 'playing') {
       this.checkObstacleCollisions();
     }
-
     if (this.mode === 'playing') {
       this.updateProduct(dt);
     }
-
+    if (this.mode === 'playing') {
+      this.updateDecoy(dt);
+    }
     if (this.mode === 'finishing') {
       this.updateFinish(dt);
     }
@@ -113,41 +149,87 @@ export class Game {
   updateSpawners(dt) {
     this.obstacleTimer -= dt;
     if (this.obstacleTimer <= 0) {
-      this.spawnObstacle();
-      const minInterval = lerp(1.35, 0.82, this.difficulty);
-      const maxInterval = lerp(1.95, 1.22, this.difficulty);
-      this.obstacleTimer = random(minInterval, maxInterval);
+      if (this.decoy && this.decoy.y < 140) {
+        this.obstacleTimer = 0.45;
+      } else {
+        const previousLane = this.lastObstacleLane;
+        const previousType = this.lastObstacleType;
+        const pattern = this.spawnObstaclePattern();
+        const minInterval = lerp(1.65, 1.15, this.difficulty);
+        const maxInterval = lerp(2.25, 1.55, this.difficulty);
+        let recoveryTime = 0;
+
+        if (pattern.length > 0) {
+          const lastInPattern = pattern.reduce((latest, obstacle) => (
+            obstacle.y < latest.y ? obstacle : latest
+          ));
+          this.lastObstacleLane = lastInPattern.lane;
+          this.lastObstacleType = lastInPattern.type;
+          if (previousLane !== null && previousLane !== lastInPattern.lane) {
+            recoveryTime += lerp(0.5, 0.3, this.difficulty);
+          }
+          if (previousType === 'roadwork' || pattern.some((obstacle) => obstacle.type === 'roadwork')) {
+            recoveryTime += 0.35;
+          }
+        }
+        this.obstacleTimer = random(minInterval, maxInterval) + recoveryTime;
+      }
     }
 
     this.productTimer -= dt;
     if (this.productTimer <= 0) {
       if (!this.product) {
-        this.spawnProduct();
-        this.productTimer = random(GAME.productSpawnMin, GAME.productSpawnMax);
+        const product = this.spawnProduct();
+        this.productTimer = product ? random(GAME.productSpawnMin, GAME.productSpawnMax) : 0.75;
       } else {
         // A product can remain visible slightly longer on very tall screens.
         this.productTimer = 0.25;
       }
     }
+
+    this.decoyTimer -= dt;
+    if (this.decoyTimer <= 0) {
+      if (this.decoy) {
+        this.decoyTimer = 0.5;
+      } else {
+        const decoy = this.spawnDecoy();
+        this.decoyTimer = decoy ? random(GAME.decoySpawnMin, GAME.decoySpawnMax) : 1.2;
+      }
+    }
   }
 
-  spawnObstacle() {
-    const type = chooseRandom(OBSTACLE_TYPES);
-    const y = -100;
-    let lanes = [0, 1];
+  spawnObstaclePattern() {
+    const pairTypes = OBSTACLE_TYPES.filter((type) => type !== 'roadwork');
+    const canUsePair = this.difficulty >= 0.25 && !this.decoy && Math.random() < 0.28;
 
-    // Keep a newly spawned product and obstacle from covering each other.
-    if (this.product && Math.abs(this.product.y - y) < 150) {
-      lanes = lanes.filter((lane) => lane !== this.product.lane);
+    if (canUsePair) {
+      const firstLane = randomInt(0, 1);
+      return [
+        this.spawnObstacle({ type: chooseRandom(pairTypes), lane: firstLane, y: -100 }),
+        this.spawnObstacle({ type: chooseRandom(pairTypes), lane: 1 - firstLane, y: -340 }),
+      ].filter(Boolean);
     }
 
-    const lane = chooseRandom(lanes);
+    return [this.spawnObstacle()].filter(Boolean);
+  }
+
+  spawnObstacle({ type = chooseRandom(OBSTACLE_TYPES), lane = null, y = null } = {}) {
+    const spawnY = y ?? (type === 'roadwork' ? -180 : -100);
+    let lanes = lane === null ? [0, 1] : [lane];
+
+    // Keep a newly spawned product and obstacle from covering each other.
+    if (lane === null && this.product && Math.abs(this.product.y - spawnY) < 150) {
+      lanes = lanes.filter((candidate) => candidate !== this.product.lane);
+    }
+    if (lanes.length === 0) return null;
+
+    const selectedLane = lane ?? chooseRandom(lanes);
     const shape = OBSTACLES[type];
     const obstacle = {
       type,
-      lane,
-      x: ROAD.laneX[lane],
-      y,
+      lane: selectedLane,
+      x: ROAD.laneX[selectedLane],
+      y: spawnY,
       ...shape,
       rotation: random(-0.08, 0.08),
       dead: false,
@@ -160,6 +242,8 @@ export class Game {
     if (this.product || this.collected >= GAME.targetProducts || this.mode !== 'playing') return null;
 
     const y = -76;
+    if (this.decoy && Math.abs(this.decoy.y - y) < 180) return null;
+
     let lanes = [0, 1];
     const blockingLanes = new Set(
       this.obstacles
@@ -182,12 +266,34 @@ export class Game {
     return this.product;
   }
 
+  spawnDecoy() {
+    if (this.decoy || this.mode !== 'playing') return null;
+
+    const y = -86;
+    const hasNearbyObstacle = this.obstacles.some(
+      (obstacle) => !obstacle.dead && Math.abs(obstacle.y - y) < 210,
+    );
+    const hasNearbyProduct = this.product && Math.abs(this.product.y - y) < 180;
+    if (hasNearbyObstacle || hasNearbyProduct) return null;
+
+    const lane = randomInt(0, 1);
+    this.decoy = {
+      type: 'garbageBag',
+      lane,
+      x: ROAD.laneX[lane],
+      y,
+      phase: random(0, Math.PI * 2),
+    };
+    this.onEvent('decoy-spawn', { lane });
+    return this.decoy;
+  }
+
   updateObstacles(dt) {
     for (const obstacle of this.obstacles) {
       obstacle.y += this.speed * dt;
     }
     this.obstacles = this.obstacles.filter(
-      (obstacle) => !obstacle.dead && obstacle.y < this.viewHeight + 150,
+      (obstacle) => !obstacle.dead && obstacle.y < this.viewHeight + 220,
     );
   }
 
@@ -216,7 +322,7 @@ export class Game {
     this.shake = this.reducedMotion ? 0 : 0.42;
     this.flash = 0.22;
     this.spawnParticles(obstacle.x, obstacle.y, '#ff8873', 14, 150);
-    this.onEvent('hit', { lives: this.lives });
+    this.onEvent('hit', { lives: this.lives, obstacle: obstacle.type });
 
     if (this.lives === 0) {
       this.mode = 'lost';
@@ -260,12 +366,48 @@ export class Game {
     return true;
   }
 
+  updateDecoy(dt) {
+    if (!this.decoy) return;
+
+    this.decoy.y += this.speed * dt;
+    if (this.decoy.y > this.player.y + 50) {
+      this.decoy = null;
+      this.onEvent('decoy-miss');
+      return;
+    }
+
+    const overlapsX = Math.abs(this.player.x - this.decoy.x) < 58;
+    const overlapsY = Math.abs(this.player.y - this.decoy.y) < 62;
+    if (this.invulnerable <= 0 && overlapsX && overlapsY) {
+      this.hitDecoy(this.decoy);
+    }
+  }
+
+  hitDecoy(decoy = this.decoy) {
+    if (this.mode !== 'playing' || this.invulnerable > 0 || !decoy || decoy !== this.decoy) return false;
+
+    this.decoy = null;
+    this.lives = Math.max(0, this.lives - 1);
+    this.invulnerable = GAME.invulnerabilityDuration;
+    this.shake = this.reducedMotion ? 0 : 0.42;
+    this.flash = 0.22;
+    this.spawnParticles(decoy.x, decoy.y, '#59655f', 16, 140);
+    this.onEvent('decoy-hit', { lives: this.lives });
+
+    if (this.lives === 0) {
+      this.mode = 'lost';
+      this.onEvent('gameover', this.getStats());
+    }
+    return true;
+  }
+
   openFinish() {
     if (this.mode !== 'playing' || this.collected < GAME.targetProducts) return;
 
     this.mode = 'finishing';
     this.finishY = -170;
     this.product = null;
+    this.decoy = null;
     this.obstacles = [];
     this.spawnParticles(this.player.x, this.player.y - 70, '#78d9a9', 28, 190);
     this.onEvent('finish-open');

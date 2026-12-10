@@ -68,7 +68,7 @@ export class DevMode {
       this.game.reset();
       this.ui.showStart();
     }
-    if (screen === 'game') this.game.start();
+    if (screen === 'game') this.game.start(true);
     if (screen === 'finish') {
       this.prepareSuccess();
       this.ui.showFinish(this.game.getStats());
@@ -81,6 +81,7 @@ export class DevMode {
       this.game.lives = 0;
       this.game.mode = 'lost';
       this.game.product = null;
+      this.game.decoy = null;
       this.ui.showGameOver(this.game.getStats());
     }
     this.refresh();
@@ -92,17 +93,20 @@ export class DevMode {
     this.game.mode = 'won';
     this.game.product = null;
     this.game.obstacles = [];
+    this.game.decoy = null;
     this.game.finishY = this.game.player.y - 12;
   }
 
   runAction(action) {
     if (action === 'product') this.collectProduct();
     if (action === 'hit') this.hitPlayer();
+    if (action === 'roadwork') this.spawnRoadwork();
+    if (action === 'decoy') this.spawnDecoy();
     this.refresh();
   }
 
   collectProduct() {
-    if (this.game.mode !== 'playing') this.game.start();
+    if (this.game.mode !== 'playing') this.game.start(true);
     if (this.game.collected >= GAME.targetProducts) return;
 
     const product = this.game.product || this.game.spawnProduct();
@@ -113,12 +117,29 @@ export class DevMode {
   }
 
   hitPlayer() {
-    if (this.game.mode !== 'playing') this.game.start();
+    if (this.game.mode !== 'playing') this.game.start(true);
     this.game.invulnerable = 0;
     const obstacle = this.game.spawnObstacle();
     obstacle.x = this.game.player.x;
     obstacle.y = this.game.player.y;
     this.game.hitObstacle(obstacle);
+  }
+
+  spawnRoadwork() {
+    if (this.game.mode !== 'playing') this.game.start(true);
+    this.game.spawnObstacle({
+      type: 'roadwork',
+      lane: this.game.player.targetLane,
+      y: this.game.player.y - 260,
+    });
+  }
+
+  spawnDecoy() {
+    if (this.game.mode !== 'playing') this.game.start(true);
+    this.game.obstacles = [];
+    this.game.product = null;
+    const decoy = this.game.spawnDecoy();
+    if (decoy) decoy.y = this.game.player.y - 240;
   }
 
   update(dt) {
@@ -146,8 +167,8 @@ export class DevMode {
     setText('devProgress', `${game.collected}/${GAME.targetProducts} · пропуск ${game.missed}`);
     setText('devLives', `${game.lives}/${GAME.startingLives}`);
     setText('devPlayer', `${game.player.lane + 1}→${game.player.targetLane + 1} · x ${game.player.x.toFixed(0)}`);
-    setText('devObjects', `${game.obstacles.length}/${game.product ? 1 : 0}`);
-    setText('devTimers', `${Math.max(0, game.obstacleTimer).toFixed(1)}/${Math.max(0, game.productTimer).toFixed(1)}`);
+    setText('devObjects', `${game.obstacles.length}/${game.product ? 1 : 0}/${game.decoy ? 1 : 0}`);
+    setText('devTimers', `${Math.max(0, game.obstacleTimer).toFixed(1)}/${Math.max(0, game.productTimer).toFixed(1)}/${Math.max(0, game.decoyTimer).toFixed(1)}`);
     setText('devInvulnerable', `${game.invulnerable.toFixed(2)} c`);
   }
 }

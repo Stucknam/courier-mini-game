@@ -20,6 +20,7 @@ ui = new UI({
     game.reset();
     ui.showStart();
   },
+  onPause: () => game.togglePause(),
 });
 const devMode = new DevMode({ game, ui });
 
@@ -29,6 +30,8 @@ new InputController({
   rightButton: document.querySelector('#rightButton'),
   isEnabled: () => game.mode === 'playing',
   onMove: (direction) => game.changeLane(direction),
+  isPauseEnabled: () => ['countdown', 'playing', 'finishing', 'paused'].includes(game.mode),
+  onPause: () => game.togglePause(),
 });
 
 function resize() {

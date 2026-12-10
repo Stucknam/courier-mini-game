@@ -126,6 +126,13 @@ button:focus-visible {
   right: 16px;
 }
 
+.pause-button {
+  position: absolute;
+  z-index: 40;
+  top: max(16px, env(safe-area-inset-top));
+  right: 70px;
+}
+
 .hud {
   position: absolute;
   z-index: 10;
@@ -140,7 +147,7 @@ button:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding-right: 55px;
+  padding-right: 110px;
 }
 
 .hud-pill {
@@ -315,6 +322,69 @@ button:focus-visible {
 .toast--miss {
   color: var(--ink);
   background: rgba(255, 211, 90, 0.95);
+}
+
+.countdown {
+  position: absolute;
+  z-index: 16;
+  top: 42%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  color: var(--ink);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.countdown span {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  place-items: center;
+  border: 6px solid rgba(255, 255, 255, 0.86);
+  border-radius: 36px;
+  color: var(--green-dark);
+  background: var(--yellow);
+  box-shadow: 0 18px 45px rgba(23, 63, 53, 0.2);
+  font-size: 68px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.countdown small {
+  margin-top: 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: #ffffff;
+  background: rgba(23, 63, 53, 0.86);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.tutorial-hint {
+  position: absolute;
+  z-index: 14;
+  bottom: 112px;
+  left: 50%;
+  max-width: calc(100% - 40px);
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 14px;
+  color: #ffffff;
+  background: rgba(23, 63, 53, 0.92);
+  box-shadow: 0 8px 24px rgba(23, 63, 53, 0.18);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tutorial-hint strong {
+  color: var(--yellow);
+  font-size: 15px;
 }
 
 .screen {
@@ -963,11 +1033,15 @@ h3 {
 
   .hud__top {
     gap: 7px;
-    padding-right: 50px;
+    padding-right: 105px;
   }
 
   .sound-button {
     right: 10px;
+  }
+
+  .pause-button {
+    right: 64px;
   }
 
   .lives {

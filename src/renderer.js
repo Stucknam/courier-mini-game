@@ -54,6 +54,7 @@ export class Renderer {
     if (game.finishY !== null) this.drawFinish(game.finishY);
 
     for (const obstacle of game.obstacles) this.drawObstacle(obstacle);
+    if (game.decoy) this.drawDecoy(game.decoy, time);
     if (game.product) this.drawProduct(game.product, time);
     this.drawCourier(game.player, game.elapsed, game.invulnerable);
     this.drawParticles(game.particles);
@@ -259,6 +260,64 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawDecoy(decoy, time) {
+    const ctx = this.ctx;
+    const pulse = 1 + Math.sin(time * 5 + decoy.phase) * 0.06;
+    const bob = Math.sin(time * 4 + decoy.phase) * 3;
+    ctx.save();
+    ctx.translate(decoy.x, decoy.y + bob);
+    ctx.scale(pulse, pulse);
+
+    ctx.fillStyle = 'rgba(255, 211, 90, 0.18)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.95)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.coral;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 39, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#34433e';
+    ctx.beginPath();
+    ctx.moveTo(-8, -19);
+    ctx.lineTo(-13, -29);
+    ctx.lineTo(-3, -25);
+    ctx.lineTo(4, -31);
+    ctx.lineTo(10, -21);
+    ctx.bezierCurveTo(24, -12, 29, 8, 20, 21);
+    ctx.bezierCurveTo(9, 30, -14, 28, -24, 16);
+    ctx.bezierCurveTo(-31, 3, -23, -13, -8, -19);
+    ctx.fill();
+    ctx.fillStyle = '#53645d';
+    ctx.beginPath();
+    ctx.ellipse(-10, 3, 6, 14, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#202e2a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-10, -19);
+    ctx.lineTo(10, -20);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.coral;
+    ctx.beginPath();
+    ctx.arc(23, -23, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 17px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', 23, -22);
+    ctx.restore();
+  }
+
   drawBread() {
     const ctx = this.ctx;
     ctx.save();
@@ -371,11 +430,141 @@ export class Renderer {
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(obstacle.x, obstacle.y);
+    this.drawObstacleWarning(obstacle);
     ctx.rotate(obstacle.rotation);
     if (obstacle.type === 'car') this.drawCar(obstacle.lane);
     if (obstacle.type === 'puddle') this.drawPuddle();
     if (obstacle.type === 'pothole') this.drawPothole();
     if (obstacle.type === 'tree') this.drawTree();
+    if (obstacle.type === 'roadwork') this.drawRoadwork();
+    ctx.restore();
+  }
+
+  drawObstacleWarning(obstacle) {
+    const ctx = this.ctx;
+    const width = obstacle.hitWidth;
+    const height = obstacle.hitHeight;
+    ctx.fillStyle = 'rgba(255, 177, 92, 0.08)';
+    roundedRect(ctx, -width / 2, -height / 2, width, height, Math.min(18, height / 2));
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(217, 120, 55, 0.34)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(217, 101, 80, 0.45)';
+    [-1, 1].forEach((side) => {
+      const x = side * (width / 2 - 3);
+      ctx.beginPath();
+      ctx.moveTo(x, -8);
+      ctx.lineTo(x - side * 9, 0);
+      ctx.lineTo(x, 8);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
+
+  drawRoadwork() {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#b9ab8e';
+    roundedRect(ctx, -52, -101, 104, 202, 16);
+    ctx.fill();
+    ctx.fillStyle = '#cbbd9f';
+    roundedRect(ctx, -43, -94, 86, 188, 12);
+    ctx.fill();
+
+    ctx.strokeStyle = '#725f43';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, -72);
+    ctx.lineTo(0, -42);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd35a';
+    ctx.beginPath();
+    ctx.moveTo(0, -99);
+    ctx.lineTo(-25, -57);
+    ctx.lineTo(25, -57);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#73512c';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#73512c';
+    ctx.font = '900 25px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', 0, -73);
+
+    this.drawWorker(-27, -17, -0.2);
+    this.drawWorker(27, 21, 0.25);
+    this.drawBarrier(-39);
+    this.drawBarrier(73);
+  }
+
+  drawWorker(x, y, rotation) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+    ctx.fillStyle = 'rgba(23, 63, 53, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(3, 8, 14, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#42524d';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-6, 10);
+    ctx.lineTo(-9, 22);
+    ctx.moveTo(6, 10);
+    ctx.lineTo(9, 22);
+    ctx.stroke();
+    ctx.fillStyle = '#f27a45';
+    roundedRect(ctx, -11, -8, 22, 26, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffe9b0';
+    ctx.fillRect(-10, 1, 20, 5);
+    ctx.fillStyle = '#eeb491';
+    ctx.beginPath();
+    ctx.arc(0, -13, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd35a';
+    ctx.beginPath();
+    ctx.arc(0, -16, 9, Math.PI, Math.PI * 2);
+    ctx.lineTo(9, -13);
+    ctx.lineTo(-9, -13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawBarrier(y) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(0, y);
+    ctx.fillStyle = '#5c5548';
+    ctx.fillRect(-44, 5, 7, 15);
+    ctx.fillRect(37, 5, 7, 15);
+    ctx.fillStyle = '#fff4dc';
+    roundedRect(ctx, -52, -7, 104, 16, 4);
+    ctx.fill();
+    ctx.save();
+    roundedRect(ctx, -52, -7, 104, 16, 4);
+    ctx.clip();
+    ctx.strokeStyle = '#f27a45';
+    ctx.lineWidth = 9;
+    for (let x = -65; x < 65; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, 10);
+      ctx.lineTo(x + 14, -9);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#725f43';
+    ctx.lineWidth = 2;
+    roundedRect(ctx, -52, -7, 104, 16, 4);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -649,6 +838,9 @@ export class Renderer {
     }
     if (game.product) {
       drawBox(game.product.x, game.product.y, 116, 124, '#e5ad19', 'rgba(255, 211, 90, 0.12)', 'СБОР');
+    }
+    if (game.decoy) {
+      drawBox(game.decoy.x, game.decoy.y, 116, 124, '#ff655a', 'rgba(255, 101, 90, 0.1)', 'МУСОР');
     }
     ctx.restore();
   }
