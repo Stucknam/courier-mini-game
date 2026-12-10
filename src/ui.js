@@ -119,7 +119,10 @@ export class UI {
       }
     }
     if (type === 'finish-open') {
-      this.showToast('Всё собрано. Вперёд к финишу!', '', 2200);
+      this.hud.hidden = true;
+      this.controls.hidden = true;
+      this.pauseButton.hidden = true;
+      this.hideToast();
     }
     if (type === 'win') {
       this.audio.finish();

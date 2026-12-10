@@ -193,40 +193,117 @@ export class Renderer {
 
   drawFinish(y) {
     const ctx = this.ctx;
-    const rows = 2;
-    const columns = 12;
-    const tileWidth = (ROAD.right - ROAD.left) / columns;
-    const tileHeight = 22;
+    const centerX = WORLD_WIDTH / 2;
 
-    ctx.fillStyle = 'rgba(23, 63, 53, 0.14)';
-    ctx.fillRect(ROAD.left, y + 5, ROAD.right - ROAD.left, rows * tileHeight);
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < columns; column += 1) {
-        ctx.fillStyle = (row + column) % 2 === 0 ? '#ffffff' : PALETTE.ink;
-        ctx.fillRect(ROAD.left + column * tileWidth, y + row * tileHeight, tileWidth + 0.5, tileHeight);
-      }
-    }
-
-    ctx.strokeStyle = PALETTE.greenDark;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(55, y + 8);
-    ctx.lineTo(55, y - 82);
-    ctx.moveTo(425, y + 8);
-    ctx.lineTo(425, y - 82);
+    ctx.fillStyle = '#a4d497';
+    roundedRect(ctx, 88, y - 190, 304, 225, 28);
+    ctx.fill();
+    ctx.strokeStyle = '#79b97c';
+    ctx.lineWidth = 3;
     ctx.stroke();
 
+    ctx.fillStyle = '#ddd2b9';
+    ctx.beginPath();
+    ctx.moveTo(198, y - 39);
+    ctx.lineTo(282, y - 39);
+    ctx.lineTo(300, y + 29);
+    ctx.lineTo(180, y + 29);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#c4b69b';
+    ctx.lineWidth = 2;
+    for (let tileY = y - 26; tileY < y + 28; tileY += 20) {
+      ctx.beginPath();
+      ctx.moveTo(188, tileY);
+      ctx.lineTo(292, tileY);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(23, 63, 53, 0.18)';
+    roundedRect(ctx, 151, y - 122, 178, 96, 16);
+    ctx.fill();
+
+    ctx.fillStyle = '#a86c4c';
+    roundedRect(ctx, 275, y - 167, 24, 45, 4);
+    ctx.fill();
+    ctx.fillStyle = '#fff3dc';
+    roundedRect(ctx, 158, y - 116, 164, 81, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#ddcba9';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#e97963';
+    ctx.beginPath();
+    ctx.moveTo(143, y - 110);
+    ctx.lineTo(centerX, y - 178);
+    ctx.lineTo(337, y - 110);
+    ctx.lineTo(322, y - 96);
+    ctx.lineTo(centerX, y - 153);
+    ctx.lineTo(158, y - 96);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#c85f50';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    this.drawHomeWindow(181, y - 87);
+    this.drawHomeWindow(271, y - 87);
+
     ctx.fillStyle = PALETTE.green;
-    roundedRect(ctx, 137, y - 103, 206, 54, 15);
+    roundedRect(ctx, 220, y - 83, 40, 48, 6);
+    ctx.fill();
+    ctx.fillStyle = '#d8b25a';
+    ctx.beginPath();
+    ctx.arc(251, y - 58, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#bba47b';
+    roundedRect(ctx, 213, y - 38, 54, 8, 3);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffd35a';
+    roundedRect(ctx, 267, y - 53, 24, 22, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#d6a93d';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#e7b641';
+    ctx.fillRect(277, y - 52, 4, 20);
+
+    this.drawHomeBush(128, y - 47);
+    this.drawHomeBush(352, y - 47);
+
+  }
+
+  drawHomeWindow(x, y) {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#8dc6d8';
+    roundedRect(ctx, x, y, 30, 28, 4);
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 23px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('ФИНИШ', WORLD_WIDTH / 2, y - 76);
+    ctx.beginPath();
+    ctx.moveTo(x + 15, y);
+    ctx.lineTo(x + 15, y + 28);
+    ctx.moveTo(x, y + 14);
+    ctx.lineTo(x + 30, y + 14);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe49a';
+    ctx.beginPath();
+    ctx.arc(x + 7, y + 7, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawHomeBush(x, y) {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#4b9e5c';
+    ctx.beginPath();
+    ctx.arc(x - 10, y + 3, 13, 0, Math.PI * 2);
+    ctx.arc(x + 7, y, 16, 0, Math.PI * 2);
+    ctx.arc(x + 17, y + 7, 11, 0, Math.PI * 2);
+    ctx.fill();
+    this.drawFlower(x + 3, y - 4, '#ffd5cb');
   }
 
   drawProduct(product, time) {

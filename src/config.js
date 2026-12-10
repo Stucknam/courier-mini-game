@@ -22,6 +22,9 @@ export const GAME = {
   decoySpawnMin: 9,
   decoySpawnMax: 14,
   playerYRatio: 0.74,
+  deliveryHomeY: 190,
+  deliveryDuration: 2.8,
+  deliveryPlayerOffset: 48,
   maxParticles: 140,
 };
 

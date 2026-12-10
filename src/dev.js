@@ -94,7 +94,7 @@ export class DevMode {
     this.game.product = null;
     this.game.obstacles = [];
     this.game.decoy = null;
-    this.game.finishY = this.game.player.y - 12;
+    this.game.finishY = GAME.deliveryHomeY;
   }
 
   runAction(action) {

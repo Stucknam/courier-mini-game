@@ -111,6 +111,21 @@ test('decoy does not spawn next to obstacles or real products', () => {
   assert.ok(decoy.lane === 0 || decoy.lane === 1);
 });
 
+test('active decoy pauses new obstacle patterns at any height', () => {
+  const { game } = createPlayingGame();
+  const decoy = game.spawnDecoy();
+  decoy.y = game.player.y - 20;
+  game.obstacleTimer = 0;
+  game.updateSpawners(0);
+  assert.equal(game.obstacles.length, 0);
+  assert.equal(game.obstacleTimer, 0.45);
+
+  game.decoy = null;
+  game.obstacleTimer = 0;
+  game.updateSpawners(0);
+  assert.ok(game.obstacles.length > 0);
+});
+
 test('collecting a decoy removes a life but not real product progress', () => {
   const { game, events } = createPlayingGame();
   game.collected = 4;
@@ -143,6 +158,31 @@ test('missing a decoy is safe and three collected decoys end the run', () => {
     assert.equal(game.lives, lives);
   }
   assert.equal(game.mode, 'lost');
+});
+
+test('courier moves to the house path center during delivery', () => {
+  const { game } = createPlayingGame();
+  game.collected = 10;
+  game.openFinish();
+  for (let step = 0; step < 60; step += 1) game.updatePlayer(1 / 60);
+  assert.equal(game.player.x, 240);
+});
+
+test('house stays fixed while courier approaches its doorstep', () => {
+  const { game } = createPlayingGame();
+  game.collected = 10;
+  game.openFinish();
+  const homeY = game.finishY;
+  const startY = game.player.y;
+
+  game.updateFinish(GAME.deliveryDuration / 2);
+  assert.equal(game.finishY, homeY);
+  assert.ok(game.player.y < startY);
+  assert.ok(game.player.y > homeY);
+
+  game.updateFinish(GAME.deliveryDuration / 2);
+  assert.equal(game.mode, 'won');
+  assert.equal(game.player.y, homeY + GAME.deliveryPlayerOffset);
 });
 
 test('missed real product returns and finish opens only at 10/10', () => {

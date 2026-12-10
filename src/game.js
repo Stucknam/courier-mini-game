@@ -36,6 +36,8 @@ export class Game {
     this.shake = 0;
     this.flash = 0;
     this.finishY = null;
+    this.finishElapsed = 0;
+    this.finishStartPlayerY = this.viewHeight * GAME.playerYRatio;
     this.player = {
       lane: 0,
       targetLane: 0,
@@ -126,7 +128,8 @@ export class Game {
   updatePlayer(dt) {
     const player = this.player;
     player.y = this.viewHeight * GAME.playerYRatio;
-    const targetX = ROAD.laneX[player.targetLane];
+    const laneTargetX = ROAD.laneX[player.targetLane];
+    const targetX = this.mode === 'finishing' ? (ROAD.laneX[0] + ROAD.laneX[1]) / 2 : laneTargetX;
     const previousX = player.x;
 
     // Lane changes become faster together with forward speed, keeping them readable.
@@ -149,7 +152,7 @@ export class Game {
   updateSpawners(dt) {
     this.obstacleTimer -= dt;
     if (this.obstacleTimer <= 0) {
-      if (this.decoy && this.decoy.y < 140) {
+      if (this.decoy) {
         this.obstacleTimer = 0.45;
       } else {
         const previousLane = this.lastObstacleLane;
@@ -405,7 +408,9 @@ export class Game {
     if (this.mode !== 'playing' || this.collected < GAME.targetProducts) return;
 
     this.mode = 'finishing';
-    this.finishY = -170;
+    this.finishY = GAME.deliveryHomeY;
+    this.finishElapsed = 0;
+    this.finishStartPlayerY = this.player.y;
     this.product = null;
     this.decoy = null;
     this.obstacles = [];
@@ -415,10 +420,16 @@ export class Game {
 
   updateFinish(dt) {
     if (this.finishY === null) return;
-    this.finishY += this.speed * dt;
+    this.finishElapsed += dt;
+    const progress = clamp(this.finishElapsed / GAME.deliveryDuration, 0, 1);
+    const eased = progress < 0.5
+      ? 2 * progress * progress
+      : 1 - ((-2 * progress + 2) ** 2) / 2;
+    const destinationY = this.finishY + GAME.deliveryPlayerOffset;
+    this.player.y = lerp(this.finishStartPlayerY, destinationY, eased);
 
-    if (this.finishY >= this.player.y - 12) {
-      this.finishY = this.player.y - 12;
+    if (progress === 1) {
+      this.player.y = destinationY;
       this.mode = 'won';
       this.spawnParticles(this.player.x, this.player.y - 80, '#ffd35a', 36, 220);
       this.onEvent('win', this.getStats());
