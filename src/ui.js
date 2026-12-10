@@ -9,11 +9,15 @@ const PRODUCT_NAMES = {
 };
 
 export class UI {
-  constructor({ audio, onStart, onHome }) {
+  constructor({ audio, onStart, onHome, onPause }) {
     this.audio = audio;
     this.onStart = onStart;
     this.onHome = onHome;
+    this.onPause = onPause;
     this.toastTimer = null;
+    this.tutorialTimer = null;
+    this.tutorialActive = false;
+    this.tutorialSeen = false;
     this.wheelTimer = null;
     this.spinning = false;
     this.selectedPrize = null;
@@ -28,6 +32,10 @@ export class UI {
     this.progressFill = document.querySelector('#progressFill');
     this.timeValue = document.querySelector('#timeValue');
     this.livesElement = document.querySelector('#lives');
+    this.pauseButton = document.querySelector('#pauseButton');
+    this.countdownOverlay = document.querySelector('#countdownOverlay');
+    this.countdownValue = document.querySelector('#countdownValue');
+    this.tutorialHint = document.querySelector('#tutorialHint');
     this.screens = [...document.querySelectorAll('.screen')].map((element) => ({
       id: element.id,
       element,
@@ -54,6 +62,13 @@ export class UI {
       this.onStart();
     });
     document.querySelector('#homeButton').addEventListener('click', () => this.onHome());
+    this.pauseButton.addEventListener('click', () => this.onPause());
+    document.querySelector('#resumeButton').addEventListener('click', () => this.onPause());
+    document.querySelector('#pauseRestartButton').addEventListener('click', () => {
+      this.audio.unlock();
+      this.onStart();
+    });
+    document.querySelector('#pauseHomeButton').addEventListener('click', () => this.onHome());
     document.querySelector('#openWheelButton').addEventListener('click', () => this.showWheel());
     this.spinButton.addEventListener('click', () => this.spinWheel());
     this.applyPrizeButton.addEventListener('click', () => this.applyPrize());
@@ -68,7 +83,19 @@ export class UI {
   handleGameEvent(type, payload) {
     if (type === 'start') {
       this.showGame();
-      this.showToast('Соберите 10 продуктов. Поехали!', '', 1800);
+      this.beginTutorial();
+    }
+    if (type === 'countdown-end') {
+      this.showToast('Поехали! Соберите 10 продуктов', '', 1400);
+    }
+    if (type === 'lane-change') {
+      this.completeTutorial();
+    }
+    if (type === 'pause') {
+      this.showScreen('pauseScreen', '#resumeButton');
+    }
+    if (type === 'resume') {
+      this.showGame();
     }
     if (type === 'product') {
       this.audio.collect();
@@ -85,8 +112,17 @@ export class UI {
         this.showToast(`Столкновение. Осталось жизней: ${payload.lives}`, '', 1300);
       }
     }
+    if (type === 'decoy-hit') {
+      this.audio.hit();
+      if (payload.lives > 0) {
+        this.showToast(`Это мусор, а не заказ! Осталось жизней: ${payload.lives}`, 'miss', 1800);
+      }
+    }
     if (type === 'finish-open') {
-      this.showToast('Всё собрано. Вперёд к финишу!', '', 2200);
+      this.hud.hidden = true;
+      this.controls.hidden = true;
+      this.pauseButton.hidden = true;
+      this.hideToast();
     }
     if (type === 'win') {
       this.audio.finish();
@@ -107,6 +143,9 @@ export class UI {
     this.hideScreens();
     this.hud.hidden = true;
     this.controls.hidden = true;
+    this.pauseButton.hidden = true;
+    this.countdownOverlay.hidden = true;
+    this.tutorialHint.hidden = true;
     this.hideToast();
     const screen = document.getElementById(id);
     screen.hidden = false;
@@ -127,6 +166,7 @@ export class UI {
     this.hideScreens();
     this.hud.hidden = false;
     this.controls.hidden = false;
+    this.pauseButton.hidden = false;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 
@@ -159,6 +199,21 @@ export class UI {
     this.toastElement.classList.remove('is-visible');
   }
 
+  beginTutorial() {
+    if (this.tutorialSeen) return;
+    window.clearTimeout(this.tutorialTimer);
+    this.tutorialActive = true;
+    this.tutorialTimer = window.setTimeout(() => this.completeTutorial(), 10000);
+  }
+
+  completeTutorial() {
+    if (!this.tutorialActive) return;
+    this.tutorialActive = false;
+    this.tutorialSeen = true;
+    window.clearTimeout(this.tutorialTimer);
+    this.tutorialHint.hidden = true;
+  }
+
   updateHUD(game) {
     const second = Math.floor(game.elapsed);
     if (this.lastHUD.lives !== game.lives) {
@@ -179,6 +234,13 @@ export class UI {
       this.timeValue.textContent = formatTime(game.elapsed);
       this.lastHUD.second = second;
     }
+
+    const isCountdown = game.mode === 'countdown';
+    this.countdownOverlay.hidden = !isCountdown;
+    if (isCountdown) {
+      this.countdownValue.textContent = Math.max(1, Math.ceil(game.countdownRemaining));
+    }
+    this.tutorialHint.hidden = !(this.tutorialActive && game.mode === 'playing');
   }
 
   updateSoundButton() {

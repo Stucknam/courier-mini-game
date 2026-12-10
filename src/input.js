@@ -2,14 +2,22 @@ const LEFT_KEYS = new Set(['ArrowLeft', 'KeyA']);
 const RIGHT_KEYS = new Set(['ArrowRight', 'KeyD']);
 
 export class InputController {
-  constructor({ canvas, leftButton, rightButton, isEnabled, onMove }) {
+  constructor({ canvas, leftButton, rightButton, isEnabled, onMove, isPauseEnabled, onPause }) {
     this.canvas = canvas;
     this.isEnabled = isEnabled;
     this.onMove = onMove;
+    this.isPauseEnabled = isPauseEnabled;
+    this.onPause = onPause;
     this.swipe = null;
 
     document.addEventListener('keydown', (event) => {
-      if (!this.isEnabled() || event.repeat) return;
+      if (event.repeat) return;
+      if ((event.code === 'Escape' || event.code === 'KeyP') && this.isPauseEnabled()) {
+        event.preventDefault();
+        this.onPause();
+        return;
+      }
+      if (!this.isEnabled()) return;
       if (LEFT_KEYS.has(event.code)) {
         event.preventDefault();
         this.onMove(-1);

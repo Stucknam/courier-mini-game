@@ -14,10 +14,17 @@ export const GAME = {
   acceleration: 3.2,
   laneChangeSpeedFactor: 1.55,
   invulnerabilityDuration: 1.05,
+  countdownDuration: 3,
   initialProductDelay: 6.5,
   productSpawnMin: 5,
   productSpawnMax: 10,
+  initialDecoyDelay: 11,
+  decoySpawnMin: 9,
+  decoySpawnMax: 14,
   playerYRatio: 0.74,
+  deliveryHomeY: 190,
+  deliveryDuration: 2.8,
+  deliveryPlayerOffset: 48,
   maxParticles: 140,
 };
 
@@ -29,6 +36,7 @@ export const OBSTACLES = {
   puddle: { width: 96, height: 58, hitWidth: 146, hitHeight: 36 },
   pothole: { width: 78, height: 62, hitWidth: 146, hitHeight: 44 },
   tree: { width: 88, height: 88, hitWidth: 146, hitHeight: 62 },
+  roadwork: { width: 128, height: 210, hitWidth: 146, hitHeight: 190 },
 };
 
 export const OBSTACLE_TYPES = Object.keys(OBSTACLES);

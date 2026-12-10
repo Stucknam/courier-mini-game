@@ -28,6 +28,9 @@
         <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" />
         <path d="m16 9 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
       </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24">
+        <path d="M7 5h4v14H7V5Zm6 0h4v14h-4V5Z" fill="currentColor" />
+      </symbol>
       <symbol id="icon-package" viewBox="0 0 48 48">
         <path d="m9 16 15-7 15 7v20l-15 7-15-7V16Z" fill="currentColor" opacity=".22" />
         <path d="m9 16 15 7 15-7M24 23v20M16.5 12.5l15 7v7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
@@ -52,6 +55,10 @@
           <svg id="soundOffIcon" aria-hidden="true" hidden><use href="#icon-volume-off"></use></svg>
         </button>
 
+        <button id="pauseButton" class="icon-button pause-button" type="button" aria-label="Поставить игру на паузу" title="Пауза (Esc или P)" hidden>
+          <svg aria-hidden="true"><use href="#icon-pause"></use></svg>
+        </button>
+
         <div id="hud" class="hud" hidden>
           <div class="hud__top">
             <div id="lives" class="hud-pill lives" aria-label="Осталось 3 жизни">
@@ -73,6 +80,13 @@
         </div>
 
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        <div id="countdownOverlay" class="countdown" aria-live="assertive" hidden>
+          <span id="countdownValue">3</span>
+          <small>Приготовьтесь</small>
+        </div>
+        <div id="tutorialHint" class="tutorial-hint" role="status" hidden>
+          Нажмите <strong>→</strong> или <strong>D</strong>, чтобы перестроиться
+        </div>
 
         <div id="gameControls" class="controls" aria-label="Управление курьером" hidden>
           <button id="leftButton" class="control-button" type="button" aria-label="Перестроиться влево">
@@ -93,7 +107,7 @@
               </div>
               <p class="eyebrow">Доставка становится игрой</p>
               <h1>Курьер</h1>
-              <p class="lead">Соберите 10 продуктов, объезжайте препятствия и довезите заказ до финиша.</p>
+              <p class="lead">Соберите 10 продуктов, объезжайте препятствия и доставьте заказ клиенту домой.</p>
               <div class="how-to" aria-label="Как играть">
                 <div class="how-to__item">
                   <span class="how-to__icon how-to__icon--green"><svg aria-hidden="true"><use href="#icon-route"></use></svg></span>
@@ -187,6 +201,22 @@
           </div>
         </section>
 
+        <section id="pauseScreen" class="screen" hidden>
+          <div class="screen__scroll">
+            <div class="panel result-panel">
+              <div class="result-badge result-badge--success" aria-hidden="true">
+                <svg><use href="#icon-pause"></use></svg>
+              </div>
+              <p class="eyebrow">Курьер отдыхает</p>
+              <h2>Пауза</h2>
+              <p class="panel-text">Время и движение остановлены. Можно продолжить с того же места или начать заезд заново.</p>
+              <button id="resumeButton" class="button button--primary" type="button">Продолжить</button>
+              <button id="pauseRestartButton" class="button button--secondary" type="button">Начать заново</button>
+              <button id="pauseHomeButton" class="button button--secondary" type="button">На стартовый экран</button>
+            </div>
+          </div>
+        </section>
+
         <aside id="devPanel" class="dev-panel" aria-label="Панель разработчика" hidden>
           <div class="dev-panel__header">
             <strong>DEV-режим</strong>
@@ -198,7 +228,7 @@
               <div class="dev-screen-grid">
                 <button type="button" data-dev-screen="start">Старт</button>
                 <button type="button" data-dev-screen="game">Игра</button>
-                <button type="button" data-dev-screen="finish">Финиш</button>
+                <button type="button" data-dev-screen="finish">Дом</button>
                 <button type="button" data-dev-screen="wheel">Колесо</button>
                 <button type="button" data-dev-screen="gameover">Проигрыш</button>
               </div>
@@ -206,6 +236,8 @@
             <div class="dev-screen-grid dev-screen-grid--actions">
               <button type="button" data-dev-action="product">+1 продукт</button>
               <button type="button" data-dev-action="hit">−1 жизнь</button>
+              <button type="button" data-dev-action="roadwork">Дорожные работы</button>
+              <button type="button" data-dev-action="decoy">Мусорный пакет</button>
             </div>
             <label class="dev-checkbox">
               <input id="devHitboxes" type="checkbox" checked />
@@ -228,8 +260,8 @@
               <dt>Продукты</dt><dd id="devProgress">—</dd>
               <dt>Жизни</dt><dd id="devLives">—</dd>
               <dt>Курьер</dt><dd id="devPlayer">—</dd>
-              <dt>Объекты О/П</dt><dd id="devObjects">—</dd>
-              <dt>Таймеры О/П</dt><dd id="devTimers">—</dd>
+              <dt>Объекты О/П/Л</dt><dd id="devObjects">—</dd>
+              <dt>Таймеры О/П/Л</dt><dd id="devTimers">—</dd>
               <dt>Неуязвимость</dt><dd id="devInvulnerable">—</dd>
             </dl>
             <div class="dev-legend" aria-label="Цвета хитбоксов">
