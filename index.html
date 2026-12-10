@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#dff2e7" />
+    <meta name="description" content="Курьер — яркая браузерная мини-игра о доставке продуктов." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23247558'/%3E%3Cpath d='M17 24 32 16l15 8v20l-15 8-15-8z' fill='%23ffd35a'/%3E%3Cpath d='m17 24 15 8 15-8M32 32v20M25 20l15 8' fill='none' stroke='%23173f35' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <title>Курьер — мини-игра</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <svg class="svg-defs" aria-hidden="true">
+      <symbol id="icon-heart" viewBox="0 0 24 24">
+        <path d="M12 21S3.6 15.7 1.7 10.6C.2 6.5 2.7 3 6.5 3c2.3 0 4.2 1.3 5.5 3.2C13.3 4.3 15.2 3 17.5 3c3.8 0 6.3 3.5 4.8 7.6C20.4 15.7 12 21 12 21Z" />
+      </symbol>
+      <symbol id="icon-arrow-left" viewBox="0 0 24 24">
+        <path d="m14.5 5-7 7 7 7M8 12h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24">
+        <path d="m9.5 5 7 7-7 7M16 12H5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-volume" viewBox="0 0 24 24">
+        <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" />
+        <path d="M16 8.2a5 5 0 0 1 0 7.6M18.5 5.7a8.5 8.5 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-volume-off" viewBox="0 0 24 24">
+        <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" />
+        <path d="m16 9 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-package" viewBox="0 0 48 48">
+        <path d="m9 16 15-7 15 7v20l-15 7-15-7V16Z" fill="currentColor" opacity=".22" />
+        <path d="m9 16 15 7 15-7M24 23v20M16.5 12.5l15 7v7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-route" viewBox="0 0 32 32">
+        <path d="M9 25V9m0 0L5 13m4-4 4 4M23 7v16m0 0-4-4m4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-basket" viewBox="0 0 32 32">
+        <path d="M5 13h22l-2 13H7L5 13Zm6 0 5-8 5 8M11 17v5m5-5v5m5-5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 32 32">
+        <path d="m7 16 6 6L26 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+    </svg>
+
+    <main id="app" class="app">
+      <section id="gameShell" class="game-shell" aria-label="Игра Курьер">
+        <canvas id="gameCanvas" role="img" aria-label="Дорога с двумя полосами, курьером, продуктами и препятствиями"></canvas>
+
+        <button id="soundButton" class="icon-button sound-button" type="button" aria-label="Выключить звук" aria-pressed="false" title="Выключить звук">
+          <svg id="soundOnIcon" aria-hidden="true"><use href="#icon-volume"></use></svg>
+          <svg id="soundOffIcon" aria-hidden="true" hidden><use href="#icon-volume-off"></use></svg>
+        </button>
+
+        <div id="hud" class="hud" hidden>
+          <div class="hud__top">
+            <div id="lives" class="hud-pill lives" aria-label="Осталось 3 жизни">
+              <svg class="heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+              <svg class="heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+              <svg class="heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+            </div>
+            <div class="hud-pill progress-card">
+              <div class="progress-card__meta">
+                <span>Собрано</span>
+                <strong id="progressText">0 / 10</strong>
+              </div>
+              <div class="progress-track" aria-hidden="true">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+              <span id="timeValue" class="time-value">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <div id="gameControls" class="controls" aria-label="Управление курьером" hidden>
+          <button id="leftButton" class="control-button" type="button" aria-label="Перестроиться влево">
+            <svg aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+            <span class="key-hint">A / ←</span>
+          </button>
+          <button id="rightButton" class="control-button" type="button" aria-label="Перестроиться вправо">
+            <svg aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+            <span class="key-hint">D / →</span>
+          </button>
+        </div>
+
+        <section id="startScreen" class="screen screen--start">
+          <div class="screen__scroll">
+            <div class="panel start-panel">
+              <div class="brand-mark" aria-hidden="true">
+                <svg><use href="#icon-package"></use></svg>
+              </div>
+              <p class="eyebrow">Доставка становится игрой</p>
+              <h1>Курьер</h1>
+              <p class="lead">Соберите 10 продуктов, объезжайте препятствия и довезите заказ до финиша.</p>
+              <div class="how-to" aria-label="Как играть">
+                <div class="how-to__item">
+                  <span class="how-to__icon how-to__icon--green"><svg aria-hidden="true"><use href="#icon-route"></use></svg></span>
+                  <span>Меняйте полосу</span>
+                </div>
+                <div class="how-to__item">
+                  <span class="how-to__icon how-to__icon--yellow"><svg aria-hidden="true"><use href="#icon-basket"></use></svg></span>
+                  <span>Соберите 10/10</span>
+                </div>
+                <div class="how-to__item">
+                  <span class="how-to__icon how-to__icon--coral"><svg aria-hidden="true"><use href="#icon-heart"></use></svg></span>
+                  <span>Берегите 3 жизни</span>
+                </div>
+              </div>
+              <p class="controls-hint">Стрелки или A/D на клавиатуре<br />Кнопки и свайпы на телефоне</p>
+              <button id="startButton" class="button button--primary" type="button">
+                Начать доставку
+                <svg aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+              </button>
+              <p class="fine-print">Пропущенный продукт появится на трассе снова</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="finishScreen" class="screen" hidden>
+          <div class="screen__scroll">
+            <div class="panel result-panel">
+              <div class="result-badge result-badge--success" aria-hidden="true">
+                <svg><use href="#icon-check"></use></svg>
+              </div>
+              <p class="eyebrow">Заказ у клиента</p>
+              <h2>Вы собрали всё!</h2>
+              <p class="panel-text">Отличная доставка. Теперь можно крутить колесо фортуны и получить приз на следующий заказ.</p>
+              <div class="run-stats">
+                <div><span>Время</span><strong id="finishTime">00:00</strong></div>
+                <div><span>Жизни</span><strong id="finishLives">3 / 3</strong></div>
+              </div>
+              <button id="openWheelButton" class="button button--primary" type="button">Крутить колесо</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="wheelScreen" class="screen" hidden>
+          <div class="screen__scroll">
+            <div class="panel wheel-panel">
+              <p class="eyebrow">Награда за доставку</p>
+              <h2>Колесо фортуны</h2>
+              <p id="wheelHint" class="panel-text">Испытайте удачу: скидка, бонусы или бесплатная доставка.</p>
+              <div class="wheel-stage" aria-hidden="true">
+                <div class="wheel-pointer"></div>
+                <div id="wheel" class="wheel">
+                  <span class="wheel-label" style="--angle: 0deg">−10%</span>
+                  <span class="wheel-label" style="--angle: 60deg">100</span>
+                  <span class="wheel-label" style="--angle: 120deg">0 ₽</span>
+                  <span class="wheel-label" style="--angle: 180deg">−10%</span>
+                  <span class="wheel-label" style="--angle: 240deg">100</span>
+                  <span class="wheel-label" style="--angle: 300deg">0 ₽</span>
+                  <div class="wheel-hub"></div>
+                </div>
+              </div>
+              <div id="prizeResult" class="prize-result" role="status" aria-live="polite" hidden>
+                <span class="prize-result__label">Ваш приз</span>
+                <h3 id="prizeTitle"></h3>
+                <p id="prizeDescription"></p>
+                <code id="prizeCode"></code>
+              </div>
+              <button id="spinButton" class="button button--primary" type="button">Крутить</button>
+              <button id="applyPrizeButton" class="button button--primary" type="button" hidden>Применить на следующий заказ</button>
+              <p id="applyNote" class="apply-note" role="status" hidden></p>
+              <button id="playAgainButton" class="button button--secondary" type="button" hidden>Сыграть ещё раз</button>
+              <p class="fine-print">Призы и промокоды демонстрационные</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="gameOverScreen" class="screen" hidden>
+          <div class="screen__scroll">
+            <div class="panel result-panel">
+              <div class="result-badge result-badge--failure" aria-hidden="true">
+                <svg><use href="#icon-package"></use></svg>
+              </div>
+              <p class="eyebrow">Заказ ещё ждёт</p>
+              <h2>Доставка сорвана</h2>
+              <p class="panel-text">Закончились жизни. Попробуйте ещё раз: теперь вы знаете трассу и сможете собрать все продукты.</p>
+              <div class="run-stats run-stats--single">
+                <div><span>Собрано</span><strong id="gameOverProgress">0 / 10</strong></div>
+              </div>
+              <button id="retryButton" class="button button--primary" type="button">Попробовать снова</button>
+              <button id="homeButton" class="button button--secondary" type="button">На стартовый экран</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
