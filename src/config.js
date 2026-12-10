@@ -76,7 +76,6 @@ export const PALETTE = {
   coral: '#ff8873',
   cream: '#fffaf0',
   road: '#ece9df',
-  roadLine: '#d5d1c5',
   white: '#ffffff',
   blue: '#69bce2',
 };

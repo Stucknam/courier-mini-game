@@ -84,37 +84,9 @@ export class Renderer {
     ctx.fillRect(56, -10, 7, height + 20);
     ctx.fillRect(417, -10, 7, height + 20);
 
-    ctx.fillStyle = PALETTE.road;
-    ctx.fillRect(ROAD.left, -10, ROAD.right - ROAD.left, height + 20);
-
-    const tileOffset = distance % 92;
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = PALETTE.roadLine;
-    for (let row = -2; row < height / 92 + 2; row += 1) {
-      const y = row * 92 + tileOffset;
-      ctx.beginPath();
-      ctx.moveTo(ROAD.left, y);
-      ctx.lineTo(ROAD.right, y);
-      ctx.stroke();
-
-      const seamX = row % 2 === 0 ? 152 : 328;
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.moveTo(seamX, y);
-      ctx.lineTo(seamX, y + 92);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-
-    const dashOffset = distance % 92;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
-    for (let y = -92 + dashOffset; y < height + 92; y += 92) {
-      roundedRect(ctx, 237, y, 6, 43, 3);
-      ctx.fill();
-    }
-
     const curbOffset = distance % 42;
-    ctx.strokeStyle = 'rgba(130, 118, 94, 0.18)';
+    ctx.strokeStyle = 'rgba(115, 103, 82, 0.28)';
+    ctx.lineWidth = 1.4;
     for (let y = -42 + curbOffset; y < height + 42; y += 42) {
       ctx.beginPath();
       ctx.moveTo(52, y);
@@ -124,7 +96,120 @@ export class Renderer {
       ctx.stroke();
     }
 
+    ctx.fillStyle = PALETTE.road;
+    ctx.fillRect(ROAD.left, -10, ROAD.right - ROAD.left, height + 20);
+
+    this.drawRoadTexture(distance);
+    this.drawRoadImperfections(distance);
+
+    const dashOffset = distance % 92;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+    for (let y = -92 + dashOffset; y < height + 92; y += 92) {
+      roundedRect(ctx, 237, y, 6, 43, 3);
+      ctx.fill();
+    }
+
     if (difficulty > 0.16) this.drawSpeedLines(distance, difficulty);
+  }
+
+  drawRoadTexture(distance) {
+    const ctx = this.ctx;
+    const span = this.viewHeight + 120;
+    const top = -60;
+    const roadWidth = ROAD.right - ROAD.left;
+
+    for (let index = 0; index < 58; index += 1) {
+      const x = ROAD.left + 12 + ((index * 83 + 29) % (roadWidth - 24));
+      const y = ((index * 137 + distance) % span + span) % span + top;
+      const width = index % 4 === 0 ? 4 : index % 3 === 0 ? 3 : 2;
+      ctx.fillStyle = index % 2 === 0
+        ? 'rgba(151, 143, 128, 0.24)'
+        : 'rgba(255, 255, 255, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, width, index % 5 === 0 ? 1.6 : 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawRoadImperfections(distance) {
+    const ctx = this.ctx;
+    const span = this.viewHeight + 360;
+    const top = -180;
+
+    const tireWear = [
+      { x: 128, offset: 130 },
+      { x: 348, offset: 820 },
+    ];
+    tireWear.forEach((wear) => {
+      const y = ((wear.offset + distance) % span + span) % span + top;
+      ctx.fillStyle = 'rgba(132, 126, 115, 0.05)';
+      roundedRect(ctx, wear.x - 7, y, 14, 120, 7);
+      ctx.fill();
+    });
+
+    const cracks = [
+      { x: 118, offset: 140, length: 66, lean: 0.24 },
+      { x: 336, offset: 760, length: 58, lean: -0.2 },
+    ];
+    cracks.forEach((crack) => {
+      const y = ((crack.offset + distance) % span + span) % span + top;
+      this.drawRoadCrack(crack.x, y, crack.length, crack.lean);
+    });
+
+    const patch = { x: 96, offset: 530, width: 48, height: 16 };
+    const patchY = ((patch.offset + distance) % span + span) % span + top;
+    ctx.fillStyle = 'rgba(126, 119, 108, 0.12)';
+    roundedRect(ctx, patch.x, patchY, patch.width, patch.height, 4);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(91, 84, 74, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const scuff = { x: 246, offset: 980, length: 24, lean: 0.12 };
+    const scuffY = ((scuff.offset + distance) % span + span) % span + top;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.17)';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(scuff.x, scuffY);
+    ctx.lineTo(scuff.x + Math.sin(scuff.lean) * scuff.length, scuffY + scuff.length);
+    ctx.stroke();
+  }
+
+  drawRoadCrack(x, y, length, lean) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(lean);
+    ctx.strokeStyle = 'rgba(83, 77, 68, 0.34)';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(4, length * 0.2);
+    ctx.lineTo(-2, length * 0.42);
+    ctx.lineTo(7, length * 0.64);
+    ctx.lineTo(2, length * 0.81);
+    ctx.lineTo(5, length);
+    ctx.stroke();
+
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(4, length * 0.2);
+    ctx.lineTo(14, length * 0.27);
+    ctx.lineTo(18, length * 0.38);
+    ctx.moveTo(-2, length * 0.5);
+    ctx.lineTo(-12, length * 0.57);
+    ctx.lineTo(-15, length * 0.69);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
+    ctx.beginPath();
+    ctx.moveTo(2, 2);
+    ctx.lineTo(6, length * 0.19);
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawGrassDetails(distance) {
